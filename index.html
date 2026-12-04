@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0B0F19" />
+  <title>Futsal Tactical Board Pro — FIFA Standard (14-Player Roster)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0B0F19;
+      --panel-dark: #111827;
+      --border-dark: #1F2937;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: var(--bg-dark);
+      color: #F3F4F6;
+      font-family: 'Inter', 'Sarabun', sans-serif;
+      overflow-x: hidden;
+    }
+    .font-sport {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    .tactical-grid-bg {
+      background-image: radial-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Smooth transition for preset formations, disabled during active drag */
+    .token-transition {
+      transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .token-dragging {
+      transition: none !important;
+      z-index: 60 !important;
+      transform: translate(-50%, -50%) scale(1.18) !important;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.7));
+    }
+    .player-token {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      touch-action: none;
+      cursor: grab;
+      z-index: 30;
+    }
+    .player-token:active {
+      cursor: grabbing;
+    }
+    .ball-token {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      touch-action: none;
+      cursor: grab;
+      z-index: 40;
+    }
+    .ball-token:active {
+      cursor: grabbing;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0F19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 2px solid #475569;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col tactical-grid-bg">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-[#111827]/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50">
+    <!-- Brand & Match Title -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-400/30">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <line x1="12" y1="4" x2="12" y2="20"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M2 8.5h2.5a3.5 3.5 0 0 1 0 7H2"/>
+          <path d="M22 8.5h-2.5a3.5 3.5 0 0 0 0 7H22"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-sport font-bold text-base sm:text-lg tracking-wide text-white leading-none">
+            FUTSAL TACTICAL <span class="text-sky-400">PRO</span>
+          </h1>
+          <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded">
+            FIFA 14-Roster
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">
+          สนามมาตรฐาน 40×20m • ตัวจริง 5 + สำรอง 9 คนตามกติกาฟุตซอลสากล
+        </p>
+      </div>
+    </div>
+
+    <!-- Center Court View Switcher & Active Status -->
+    <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-lg border border-slate-800">
+      <button id="btnViewFull" onclick="setCourtView('full')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="12" y1="5" x2="12" y2="19"/>
+        </svg>
+        เต็มสนาม (40m)
+      </button>
+      <button id="btnViewHalf" onclick="setCourtView('half')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v2a4 4 0 0 0 8 0V3"/>
+        </svg>
+        ครึ่งสนามบุก (20m)
+      </button>
+    </div>
+
+    <!-- Right Quick Actions -->
+    <div class="flex items-center gap-2">
+      <button onclick="toggleLabels()" id="btnToggleLabels" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="แสดง/ซ่อนป้ายตำแหน่ง">
+        <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+        </svg>
+        <span class="hidden md:inline">ป้ายตำแหน่ง:</span> <span id="labelStateText" class="text-sky-400 font-semibold">เปิด</span>
+      </button>
+
+      <button onclick="resetFullBoard()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition" title="รีเซ็ตกระดานทั้งหมด">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        <span>รีเซ็ต</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex flex-col lg:flex-row gap-3 p-2.5 sm:p-4 max-w-[1600px] w-full mx-auto">
+
+    <!-- LEFT DRAWING TOOLBAR -->
+    <aside class="lg:w-16 bg-[#111827]/95 border border-slate-800 rounded-xl p-2 flex lg:flex-col items-center justify-between lg:justify-start gap-2 shadow-xl">
+      <div class="flex lg:flex-col items-center gap-1.5 w-full justify-around lg:justify-start">
+        <span class="hidden lg:block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">เครื่องมือ</span>
+
+        <!-- Move / Select Tool -->
+        <button onclick="setTool('move')" id="tool-move" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-sky-600 text-white shadow-md shadow-sky-600/30" title="ย้ายตัวหมาก (Drag & Drop)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M2 12h20M12 2v20"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">ย้าย</span>
+        </button>
+
+        <!-- Run Path (Solid Arrow) -->
+        <button onclick="setTool('run')" id="tool-run" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-slate-800/70 text-slate-300 hover:bg-slate-700" title="เส้นทางการวิ่ง (เส้นทึบ)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">วิ่ง</span>
+        </button>
+
+        <!-- Pass Path (Dashed Arrow) -->
+        <button onclick="setTool('pass')" id="tool-pass" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-slate-800/70 text-slate-300 hover:bg-slate-700" title="เส้นส่งบอล (เส้นประ)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="4" y1="20" x2="20" y2="4" stroke-dasharray="3 3"/><polyline points="11 4 20 4 20 13"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">ส่ง</span>
+        </button>
+
+        <!-- Dribble Path (Wavy Arrow) -->
+        <button onclick="setTool('dribble')" id="tool-dribble" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-slate-800/70 text-slate-300 hover:bg-slate-700" title="เส้นเลี้ยงบอล (เส้นหยัก)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><polyline points="17 13 21 17 17 21"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">เลี้ยง</span>
+        </button>
+
+        <!-- Shoot Path (Double Line Arrow) -->
+        <button onclick="setTool('shoot')" id="tool-shoot" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-slate-800/70 text-slate-300 hover:bg-slate-700" title="เส้นยิงประตู">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 20 12 13 18"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">ยิง</span>
+        </button>
+
+        <!-- Zone Highlight -->
+        <button onclick="setTool('zone')" id="tool-zone" class="tool-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center transition bg-slate-800/70 text-slate-300 hover:bg-slate-700" title="วงพื้นที่ / โซนกดดัน">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <ellipse cx="12" cy="12" rx="9" ry="6" stroke-dasharray="3 2"/>
+          </svg>
+          <span class="text-[9px] font-medium mt-0.5">โซน</span>
+        </button>
+      </div>
+
+      <div class="hidden lg:block w-8 h-px bg-slate-800 my-1"></div>
+
+      <!-- Line Colors -->
+      <div class="flex lg:flex-col items-center gap-1.5">
+        <span class="hidden lg:block text-[9px] font-bold uppercase text-slate-500">สีเส้น</span>
+        <button onclick="setDrawColor('#FACC15')" data-color="#FACC15" class="color-dot w-5 h-5 rounded-full bg-yellow-400 ring-2 ring-white scale-110 transition" title="สีเหลือง"></button>
+        <button onclick="setDrawColor('#FFFFFF')" data-color="#FFFFFF" class="color-dot w-5 h-5 rounded-full bg-white opacity-75 hover:opacity-100 transition" title="สีขาว"></button>
+        <button onclick="setDrawColor('#38BDF8')" data-color="#38BDF8" class="color-dot w-5 h-5 rounded-full bg-sky-400 opacity-75 hover:opacity-100 transition" title="สีฟ้า"></button>
+        <button onclick="setDrawColor('#FB7185')" data-color="#FB7185" class="color-dot w-5 h-5 rounded-full bg-rose-400 opacity-75 hover:opacity-100 transition" title="สีแดง"></button>
+        <button onclick="setDrawColor('#4ADE80')" data-color="#4ADE80" class="color-dot w-5 h-5 rounded-full bg-emerald-400 opacity-75 hover:opacity-100 transition" title="สีเขียว"></button>
+      </div>
+
+      <div class="hidden lg:block w-8 h-px bg-slate-800 my-1"></div>
+
+      <!-- Undo & Clear Drawings -->
+      <div class="flex lg:flex-col items-center gap-1.5">
+        <button onclick="undoDrawing()" class="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition" title="ย้อนกลับเส้นล่าสุด (Undo)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+          </svg>
+        </button>
+        <button onclick="clearDrawings()" class="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-rose-950/60 hover:text-rose-400 text-slate-300 flex items-center justify-center transition" title="ลบเส้นวาดทั้งหมด">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: FUTSAL COURT + FIFA 9-SUB BENCH -->
+    <section class="flex-1 flex flex-col justify-center items-center bg-[#111827]/80 border border-slate-800 rounded-2xl p-2.5 sm:p-4 shadow-2xl relative overflow-hidden">
+      
+      <!-- Top Status Pill Bar -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 font-medium">
+            <span id="activeFormationBadge" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            แผนปัจจุบัน: <strong id="activeFormationLabel" class="text-sky-400">2-1-1 (Y-Shape) vs 2-2</strong>
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] text-slate-400">
+            ในสนาม: <strong id="onCourtCountHome" class="text-white">5</strong> vs <strong id="onCourtCountAway" class="text-white">5</strong>
+          </span>
+        </div>
+
+        <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>ลากตัวหมากสลับลงสนามได้อิสระ • <strong class="text-slate-200">ดับเบิลคลิก</strong> เพื่อแก้เบอร์/ตำแหน่ง</span>
+        </div>
+      </div>
+
+      <!-- COURT + BENCH WRAPPER -->
+      <div id="boardContainer" class="w-full max-w-[960px] flex flex-col items-center">
+        
+        <!-- THE PITCH (Interactive Arena) -->
+        <div id="courtWrapper" class="relative w-full aspect-[2/1] rounded-xl overflow-hidden shadow-[0_0_50px_rgba(2,132,199,0.22)] border-2 border-slate-600/80 bg-[#0B4F9F] select-none">
+          
+          <!-- FIFA BLUE FUTSAL COURT SVG -->
+          <svg id="courtSvg" viewBox="0 0 1000 500" preserveAspectRatio="none" class="w-full h-full block pointer-events-none">
+            <defs>
+              <!-- Subtle wood/synthetic court parquet texture -->
+              <pattern id="courtFloorPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                <rect width="40" height="40" fill="#1363B9" />
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#186EC9" stroke-width="1" />
+              </pattern>
+              <radialGradient id="courtVignette" cx="50%" cy="50%" r="70%">
+                <stop offset="60%" stop-color="#000000" stop-opacity="0" />
+                <stop offset="100%" stop-color="#041E42" stop-opacity="0.35" />
+              </radialGradient>
+            </defs>
+
+            <!-- Outer Run-off Apron (Dark Navy Blue FIFA Style) -->
+            <rect x="0" y="0" width="1000" height="500" fill="#0A2E5C" />
+            
+            <!-- Inner Playing Surface (40m x 20m -> x:40..960, y:30..470) -->
+            <rect x="40" y="30" width="920" height="440" fill="url(#courtFloorPattern)" />
+            <rect x="40" y="30" width="920" height="440" fill="url(#courtVignette)" />
+
+            <!-- FULL COURT LINES GROUP -->
+            <g id="fullCourtLines" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Touchlines & Goal Lines -->
+              <rect x="40" y="30" width="920" height="440" />
+              
+              <!-- Halfway Line -->
+              <line x1="500" y1="30" x2="500" y2="470" />
+              
+              <!-- Center Circle (3m radius -> 69px) & Center Spot -->
+              <circle cx="500" cy="250" r="69" />
+              <circle cx="500" cy="250" r="4.5" fill="#FFFFFF" />
+
+              <!-- LEFT PENALTY AREA (6m D-Shape) -->
+              <path d="M 40 85 A 132 132 0 0 1 172 217 L 172 283 A 132 132 0 0 1 40 415" />
+              <!-- Left 6m Penalty Mark -->
+              <circle cx="178" cy="250" r="4" fill="#FFFFFF" />
+              <!-- Left 10m Second Penalty Mark -->
+              <circle cx="270" cy="250" r="4" fill="#FFFFFF" />
+              <!-- Left 5m GK Line -->
+              <line x1="155" y1="242" x2="155" y2="258" stroke-width="2.5" />
+
+              <!-- RIGHT PENALTY AREA (6m D-Shape) -->
+              <path d="M 960 85 A 132 132 0 0 0 828 217 L 828 283 A 132 132 0 0 0 960 415" />
+              <!-- Right 6m Penalty Mark -->
+              <circle cx="822" cy="250" r="4" fill="#FFFFFF" />
+              <!-- Right 10m Second Penalty Mark -->
+              <circle cx="730" cy="250" r="4" fill="#FFFFFF" />
+              <!-- Right 5m GK Line -->
+              <line x1="845" y1="242" x2="845" y2="258" stroke-width="2.5" />
+
+              <!-- Corner Arcs (25cm) -->
+              <path d="M 40 42 A 12 12 0 0 0 52 30" />
+              <path d="M 40 458 A 12 12 0 0 1 52 470" />
+              <path d="M 960 42 A 12 12 0 0 1 948 30" />
+              <path d="M 960 458 A 12 12 0 0 0 948 470" />
+
+              <!-- SUBSTITUTION ZONES (5m from halfway line on bottom touchline) -->
+              <!-- Home Sub Zone (Left of center) -->
+              <line x1="385" y1="462" x2="385" y2="478" stroke="#38BDF8" stroke-width="3.5" />
+              <line x1="485" y1="462" x2="485" y2="478" stroke="#38BDF8" stroke-width="3.5" />
+              <!-- Away Sub Zone (Right of center) -->
+              <line x1="515" y1="462" x2="515" y2="478" stroke="#F43F5E" stroke-width="3.5" />
+              <line x1="615" y1="462" x2="615" y2="478" stroke="#F43F5E" stroke-width="3.5" />
+
+              <!-- LEFT GOAL NET (3m wide -> 66px) -->
+              <rect x="16" y="217" width="24" height="66" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="3" />
+              <path d="M 16 228 H 40 M 16 239 H 40 M 16 250 H 40 M 16 261 H 40 M 16 272 H 40 M 24 217 V 283 M 32 217 V 283" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
+
+              <!-- RIGHT GOAL NET (3m wide -> 66px) -->
+              <rect x="960" y="217" width="24" height="66" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="3" />
+              <path d="M 960 228 H 984 M 960 239 H 984 M 960 250 H 984 M 960 261 H 984 M 960 272 H 984 M 968 217 V 283 M 976 217 V 283" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
+            </g>
+
+            <!-- HALF COURT (ATTACKING TOP GOAL) LINES GROUP -->
+            <g id="halfCourtLines" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <!-- Half Court Boundary (20m wide x 20m deep) -->
+              <rect x="140" y="35" width="720" height="430" />
+              <!-- Top Goal Net -->
+              <rect x="446" y="13" width="108" height="22" fill="rgba(255,255,255,0.18)" stroke="#FFFFFF" stroke-width="3" />
+              <path d="M 464 13 V 35 M 482 13 V 35 M 500 13 V 35 M 518 13 V 35 M 536 13 V 35 M 446 20 H 554 M 446 28 H 554" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
+              <!-- Top Penalty Area D-Shape -->
+              <path d="M 275 35 A 175 175 0 0 0 446 205 L 554 205 A 175 175 0 0 0 725 35" />
+              <!-- 6m & 10m Marks -->
+              <circle cx="500" cy="165" r="4.5" fill="#FFFFFF" />
+              <circle cx="500" cy="255" r="4.5" fill="#FFFFFF" />
+              <!-- Bottom Halfway Arc -->
+              <path d="M 390 465 A 110 110 0 0 1 610 465" />
+              <circle cx="500" cy="465" r="5" fill="#FFFFFF" />
+            </g>
+          </svg>
+
+          <!-- TACTICAL DRAWING OVERLAY SVG -->
+          <svg id="drawingSvg" viewBox="0 0 1000 500" preserveAspectRatio="none" class="absolute inset-0 w-full h-full z-20 pointer-events-none">
+            <defs>
+              <marker id="arrow-yellow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 L1.5,3 Z" fill="#FACC15" />
+              </marker>
+              <marker id="arrow-white" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 L1.5,3 Z" fill="#FFFFFF" />
+              </marker>
+              <marker id="arrow-sky" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 L1.5,3 Z" fill="#38BDF8" />
+              </marker>
+              <marker id="arrow-rose" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 L1.5,3 Z" fill="#FB7185" />
+              </marker>
+              <marker id="arrow-green" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 L1.5,3 Z" fill="#4ADE80" />
+              </marker>
+            </defs>
+            <g id="savedDrawingsLayer"></g>
+            <g id="activeDrawingLayer"></g>
+          </svg>
+
+          <!-- TOKENS LAYER (Players + Ball) -->
+          <div id="tokensLayer" class="absolute inset-0 z-30"></div>
+        </div>
+
+        <!-- FIFA OFFICIAL 9-SUBSTITUTE BENCH BAR (BELOW COURT) -->
+        <div class="w-full mt-2.5 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- Home Substitutes Bench (Left - 9 Slots) -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5">
+                <span id="benchHomeDot" class="w-2.5 h-2.5 rounded-full bg-rose-500 border border-white/40"></span>
+                <span class="text-[11px] font-bold text-slate-200 tracking-wide">ม้านั่งสำรองทีมเหย้า (HOME BENCH)</span>
+              </div>
+              <span id="homeBenchCountBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-sky-400">
+                สำรอง 9 คน (รวม 14)
+              </span>
+            </div>
+            <!-- 9 Slot Grid -->
+            <div id="homeBenchGrid" class="grid grid-cols-9 gap-1 bg-slate-950/80 p-1.5 rounded-lg border border-slate-800/80 min-h-[54px] items-center">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Away Substitutes Bench (Right - 9 Slots) -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5">
+                <span id="benchAwayDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white/40"></span>
+                <span class="text-[11px] font-bold text-slate-200 tracking-wide">ม้านั่งสำรองทีมเยือน (AWAY BENCH)</span>
+              </div>
+              <span id="awayBenchCountBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-400">
+                สำรอง 9 คน (รวม 14)
+              </span>
+            </div>
+            <!-- 9 Slot Grid -->
+            <div id="awayBenchGrid" class="grid grid-cols-9 gap-1 bg-slate-950/80 p-1.5 rounded-lg border border-slate-800/80 min-h-[54px] items-center">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT TACTICAL CONTROL PANEL -->
+    <aside class="lg:w-80 bg-[#111827]/95 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-4 shadow-xl overflow-y-auto max-h-[calc(100vh-84px)]">
+      
+      <!-- 1. TEAM KIT COLOR CUSTOMIZER -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5 mb-2.5">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/>
+          </svg>
+          สีเสื้อทีม (Kit Colors)
+        </h2>
+
+        <!-- Home Team Color -->
+        <div class="mb-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-200">ทีมเหย้า (Home)</span>
+            <label class="flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer hover:text-white">
+              <span>เลือกสีเอง</span>
+              <input type="color" id="homeColorPicker" value="#E11D48" onchange="setTeamColor('home', this.value)" class="w-5 h-5 cursor-pointer" />
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="setTeamColor('home', '#E11D48')" class="w-6 h-6 rounded-full bg-[#E11D48] border-2 border-white/80 hover:scale-110 transition" title="แดง"></button>
+            <button onclick="setTeamColor('home', '#2563EB')" class="w-6 h-6 rounded-full bg-[#2563EB] border border-white/30 hover:scale-110 transition" title="น้ำเงิน"></button>
+            <button onclick="setTeamColor('home', '#FACC15')" class="w-6 h-6 rounded-full bg-[#FACC15] border border-white/30 hover:scale-110 transition" title="เหลือง"></button>
+            <button onclick="setTeamColor('home', '#10B981')" class="w-6 h-6 rounded-full bg-[#10B981] border border-white/30 hover:scale-110 transition" title="เขียว"></button>
+            <button onclick="setTeamColor('home', '#F8FAFC')" class="w-6 h-6 rounded-full bg-[#F8FAFC] border border-slate-500 hover:scale-110 transition" title="ขาว"></button>
+            <button onclick="setTeamColor('home', '#1E293B')" class="w-6 h-6 rounded-full bg-[#1E293B] border border-slate-500 hover:scale-110 transition" title="ดำ"></button>
+            <button onclick="setTeamColor('home', '#F97316')" class="w-6 h-6 rounded-full bg-[#F97316] border border-white/30 hover:scale-110 transition" title="ส้ม"></button>
+            <button onclick="setTeamColor('home', '#8B5CF6')" class="w-6 h-6 rounded-full bg-[#8B5CF6] border border-white/30 hover:scale-110 transition" title="ม่วง"></button>
+          </div>
+        </div>
+
+        <!-- Away Team Color -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-200">ทีมเยือน (Away)</span>
+            <label class="flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer hover:text-white">
+              <span>เลือกสีเอง</span>
+              <input type="color" id="awayColorPicker" value="#FACC15" onchange="setTeamColor('away', this.value)" class="w-5 h-5 cursor-pointer" />
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="setTeamColor('away', '#FACC15')" class="w-6 h-6 rounded-full bg-[#FACC15] border-2 border-white/80 hover:scale-110 transition" title="เหลือง"></button>
+            <button onclick="setTeamColor('away', '#F8FAFC')" class="w-6 h-6 rounded-full bg-[#F8FAFC] border border-slate-500 hover:scale-110 transition" title="ขาว"></button>
+            <button onclick="setTeamColor('away', '#1E293B')" class="w-6 h-6 rounded-full bg-[#1E293B] border border-slate-500 hover:scale-110 transition" title="ดำ"></button>
+            <button onclick="setTeamColor('away', '#06B6D4')" class="w-6 h-6 rounded-full bg-[#06B6D4] border border-white/30 hover:scale-110 transition" title="ฟ้า"></button>
+            <button onclick="setTeamColor('away', '#E11D48')" class="w-6 h-6 rounded-full bg-[#E11D48] border border-white/30 hover:scale-110 transition" title="แดง"></button>
+            <button onclick="setTeamColor('away', '#10B981')" class="w-6 h-6 rounded-full bg-[#10B981] border border-white/30 hover:scale-110 transition" title="เขียว"></button>
+            <button onclick="setTeamColor('away', '#F97316')" class="w-6 h-6 rounded-full bg-[#F97316] border border-white/30 hover:scale-110 transition" title="ส้ม"></button>
+            <button onclick="setTeamColor('away', '#8B5CF6')" class="w-6 h-6 rounded-full bg-[#8B5CF6] border border-white/30 hover:scale-110 transition" title="ม่วง"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. HOME TEAM ATTACKING FORMATIONS -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+            </svg>
+            แผนทีมเหย้า (Formations)
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="applyHomeFormation('2-1-1')" id="form-2-1-1" class="formation-btn p-2 rounded-lg border border-sky-500 bg-sky-500/20 text-left transition">
+            <div class="font-sport font-bold text-sm text-white">2-1-1</div>
+            <div class="text-[10px] text-sky-300">Y-Shape ขึ้นเกมสมดุล</div>
+          </button>
+
+          <button onclick="applyHomeFormation('3-1')" id="form-3-1" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
+            <div class="font-sport font-bold text-sm text-white">3-1</div>
+            <div class="text-[10px] text-slate-400">Diamond หน้าเป้าค้ำ</div>
+          </button>
+
+          <button onclick="applyHomeFormation('4-0')" id="form-4-0" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
+            <div class="font-sport font-bold text-sm text-white">4-0</div>
+            <div class="text-[10px] text-slate-400">Rotation หมุนวนไร้หน้าเป้า</div>
+          </button>
+
+          <button onclick="applyHomeFormation('2-2')" id="form-2-2" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
+            <div class="font-sport font-bold text-sm text-white">2-2</div>
+            <div class="text-[10px] text-slate-400">Box สี่เหลี่ยมรับ-โต้กลับ</div>
+          </button>
+
+          <button onclick="applyHomeFormation('5-0')" id="form-5-0" class="formation-btn col-span-2 p-2 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-left transition flex items-center justify-between">
+            <div>
+              <div class="font-sport font-bold text-sm text-amber-300">5-0 POWER PLAY</div>
+              <div class="text-[10px] text-amber-200/80">ผู้รักษาประตูเติมเกมรุก (5 ผู้เล่นแดนบน)</div>
+            </div>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 rounded border border-amber-500/30">GK RUSH</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. AWAY TEAM DEFENSIVE SETUP -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 mb-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          เกมรับทีมเยือน (Opponent Setup)
+        </h2>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="applyAwayFormation('2-2-low')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-center transition">
+            <div class="font-sport font-bold text-xs text-white">2-2 รับต่ำ</div>
+            <div class="text-[9px] text-slate-400">โซนหน้าเขตโทษ</div>
+          </button>
+          <button onclick="applyAwayFormation('1-2-1-mid')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-center transition">
+            <div class="font-sport font-bold text-xs text-white">1-2-1 กลาง</div>
+            <div class="text-[9px] text-slate-400">บีบแดนกลาง</div>
+          </button>
+          <button onclick="applyAwayFormation('high-press')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-center transition">
+            <div class="font-sport font-bold text-xs text-rose-300">เพรสซิ่งสูง</div>
+            <div class="text-[9px] text-slate-400">ประกบตัวต่อตัว</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. SET PIECES (ลูกตั้งเตะฟุตซอล) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 mb-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          ลูกตั้งเตะ (Set Pieces)
+        </h2>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="applySetPiece('kick-in')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-emerald-950/50 hover:border-emerald-500/40 border border-slate-700 text-center transition">
+            <div class="text-xs font-bold text-white">คิกอิน</div>
+            <div class="text-[9px] text-slate-400">Kick-In</div>
+          </button>
+          <button onclick="applySetPiece('corner')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-emerald-950/50 hover:border-emerald-500/40 border border-slate-700 text-center transition">
+            <div class="text-xs font-bold text-white">เตะมุม</div>
+            <div class="text-[9px] text-slate-400">Corner</div>
+          </button>
+          <button onclick="applySetPiece('free-kick')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-emerald-950/50 hover:border-emerald-500/40 border border-slate-700 text-center transition">
+            <div class="text-xs font-bold text-white">ฟรีคิก</div>
+            <div class="text-[9px] text-slate-400">Free Kick</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. TACTICAL NOTES -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex-1 flex flex-col">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">บันทึกแทคติก (Coach Notes)</h2>
+        <textarea id="tacticalNotes" rows="3" class="w-full bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500 resize-none" placeholder="พิมพ์รายละเอียดแผนการเล่น จังหวะเปลี่ยนตัว หรือจุดอ่อนคู่แข่ง...">แผน 2-1-1: Fixo #2 และ #4 ถ่ายบอลดึงตัวประกบเปิดช่องให้ #3 (Ala ตัวเชื่อม) วิ่งสอดรับบอลตรงกลาง ก่อนแทงทะลุช่องให้ #5 (Pivot) พลิกยิง</textarea>
+      </div>
+    </aside>
+  </main>
+
+  <!-- DOUBLE-CLICK PLAYER EDIT MODAL -->
+  <div id="editModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-sport font-bold text-lg text-white">แก้ไขข้อมูลผู้เล่น</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">หมายเลขเสื้อ (1 - 99)</label>
+          <input type="number" id="editPlayerNumber" min="1" max="99" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-sport font-bold focus:outline-none focus:border-sky-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">ตำแหน่งในสนาม (Role)</label>
+          <select id="editPlayerRole" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+            <option value="GK">GK — ผู้รักษาประตู (Goalkeeper)</option>
+            <option value="FIXO">FIXO — ตัวรับ / คุมจังหวะ (Defender)</option>
+            <option value="ALA">ALA — ริมเส้นซ้าย-ขวา (Winger)</option>
+            <option value="PIVOT">PIVOT — หน้าเป้า (Target Forward)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">ชื่อเล่น / หมายเหตุสั้น (ไม่บังคับ)</label>
+          <input type="text" id="editPlayerName" maxlength="10" placeholder="เช่น กัปตัน, ตัวจี๊ด..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+
+        <label class="flex items-center gap-2 pt-1 cursor-pointer">
+          <input type="checkbox" id="editPlayerCaptain" class="w-4 h-4 rounded accent-amber-400" />
+          <span class="text-xs font-medium text-amber-300">สวมปลอกแขนกัปตันทีม (C)</span>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t border-slate-800">
+        <button onclick="closeEditModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">ยกเลิก</button>
+        <button onclick="savePlayerEdit()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white shadow-lg shadow-sky-600/30">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. STATE & FIFA 14-PLAYER ROSTER DATA
+    // ==========================================
+    let courtView = 'full'; // 'full' | 'half'
+    let showLabels = true;
+    let currentTool = 'move'; // 'move' | 'run' | 'pass' | 'dribble' | 'shoot' | 'zone'
+    let drawColor = '#FACC15';
+    let homeColor = '#E11D48';
+    let awayColor = '#FACC15';
+    let activeHomeFormation = '2-1-1';
+    let activeAwayFormation = '2-2-low';
+    let editingPlayerId = null;
+
+    // Ball coordinates (percentage of court 0..100)
+    let ball = { x: 26, y: 34 };
+
+    // FIFA Standard: 5 Starting + 9 Substitutes = 14 Players per team
+    function createInitialPlayers() {
+      const homeRoles = ['GK', 'FIXO', 'ALA', 'FIXO', 'PIVOT', 'GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'FIXO', 'ALA', 'PIVOT', 'ALA'];
+      const awayRoles = ['GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'FIXO', 'ALA', 'PIVOT', 'ALA'];
+
+      // Initial 2-1-1 Home coordinates
+      const homeStartCoords = [
+        { x: 7.5, y: 50 },  // #1 GK
+        { x: 25, y: 30 },   // #2 FIXO (Left-back)
+        { x: 40, y: 50 },   // #3 ALA (Central Link)
+        { x: 25, y: 70 },   // #4 FIXO (Right-back)
+        { x: 56, y: 50 },   // #5 PIVOT (Target)
+      ];
+
+      // Initial 2-2 Low Block Away coordinates
+      const awayStartCoords = [
+        { x: 92.5, y: 50 }, // #1 GK
+        { x: 78, y: 32 },   // #2 FIXO
+        { x: 64, y: 30 },   // #3 ALA
+        { x: 78, y: 68 },   // #4 ALA
+        { x: 64, y: 70 },   // #5 PIVOT
+      ];
+
+      const list = [];
+
+      // Home Team (1..14)
+      for (let i = 1; i <= 14; i++) {
+        const isStarter = i <= 5;
+        list.push({
+          id: `home-${i}`,
+          team: 'home',
+          number: i,
+          role: homeRoles[i - 1],
+          name: '',
+          isCaptain: i === 2,
+          onCourt: isStarter,
+          benchSlot: isStarter ? null : (i - 6), // 0..8
+          x: isStarter ? homeStartCoords[i - 1].x : 50,
+          y: isStarter ? homeStartCoords[i - 1].y : 50,
+        });
+      }
+
+      // Away Team (1..14)
+      for (let i = 1; i <= 14; i++) {
+        const isStarter = i <= 5;
+        list.push({
+          id: `away-${i}`,
+          team: 'away',
+          number: i,
+          role: awayRoles[i - 1],
+          name: '',
+          isCaptain: i === 4,
+          onCourt: isStarter,
+          benchSlot: isStarter ? null : (i - 6), // 0..8
+          x: isStarter ? awayStartCoords[i - 1].x : 50,
+          y: isStarter ? awayStartCoords[i - 1].y : 50,
+        });
+      }
+
+      return list;
+    }
+
+    let players = createInitialPlayers();
+
+    // Sample initial tactical arrows for 2-1-1 build-up
+    let drawings = [
+      { type: 'pass', color: '#FACC15', x1: 250, y1: 150, x2: 392, y2: 245 },
+      { type: 'run', color: '#38BDF8', x1: 250, y1: 350, x2: 470, y2: 385 },
+      { type: 'pass', color: '#4ADE80', x1: 405, y1: 250, x2: 550, y2: 250 }
+    ];
+
+    // ==========================================
+    // 2. COLOR CONTRAST HELPER
+    // ==========================================
+    function getContrastTextColor(hex) {
+      const cleanHex = hex.replace('#', '');
+      const r = parseInt(cleanHex.substring(0, 2), 16);
+      const g = parseInt(cleanHex.substring(2, 4), 16);
+      const b = parseInt(cleanHex.substring(4, 6), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.62 ? '#0F172A' : '#FFFFFF';
+    }
+
+    function setTeamColor(team, color) {
+      if (team === 'home') {
+        homeColor = color;
+        document.getElementById('homeColorPicker').value = color;
+        document.getElementById('benchHomeDot').style.backgroundColor = color;
+      } else {
+        awayColor = color;
+        document.getElementById('awayColorPicker').value = color;
+        document.getElementById('benchAwayDot').style.backgroundColor = color;
+      }
+      renderAll();
+    }
+
+    // ==========================================
+    // 3. RENDER COURT TOKENS & 9-SUB BENCHES
+    // ==========================================
+    function renderAll() {
+      renderCourtTokens();
+      renderBenches();
+      renderDrawings();
+      updateCounters();
+    }
+
+    function renderCourtTokens() {
+      const layer = document.getElementById('tokensLayer');
+      layer.innerHTML = '';
+
+      // Render On-Court Players
+      players.filter(p => p.onCourt).forEach(p => {
+        const bgColor = p.team === 'home' ? homeColor : awayColor;
+        const textColor = getContrastTextColor(bgColor);
+        const pos = mapCoordForView(p.x, p.y);
+
+        const el = document.createElement('div');
+        el.className = 'player-token token-transition group';
+        el.dataset.id = p.id;
+        el.style.left = `${pos.x}%`;
+        el.style.top = `${pos.y}%`;
+
+        el.innerHTML = `
+          <div class="relative flex flex-col items-center">
+            ${p.isCaptain ? `<span class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center border border-slate-900 shadow z-10">C</span>` : ''}
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-sport font-bold text-sm sm:text-base shadow-[0_4px_10px_rgba(0,0,0,0.55)] border-2 border-white transition-transform group-hover:scale-105"
+                 style="background-color: ${bgColor}; color: ${textColor};">
+              ${p.number}
+            </div>
+            ${showLabels ? `
+              <span class="mt-0.5 px-1.5 py-[1px] rounded bg-slate-950/85 text-white text-[9px] font-bold tracking-wider border border-white/15 leading-tight whitespace-nowrap shadow">
+                ${p.name ? `${p.role}·${p.name}` : p.role}
+              </span>
+            ` : ''}
+          </div>
+        `;
+
+        attachTokenEvents(el, p);
+        layer.appendChild(el);
+      });
+
+      // Render Futsal Ball
+      const ballPos = mapCoordForView(ball.x, ball.y);
+      const ballEl = document.createElement('div');
+      ballEl.className = 'ball-token token-transition';
+      ballEl.dataset.id = 'ball';
+      ballEl.style.left = `${ballPos.x}%`;
+      ballEl.style.top = `${ballPos.y}%`;
+      ballEl.innerHTML = `
+        <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white border-2 border-slate-900 shadow-[0_4px_10px_rgba(0,0,0,0.7)] flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-900" fill="currentColor">
+            <polygon points="12 7 16.5 10.3 14.8 15.5 9.2 15.5 7.5 10.3" />
+          </svg>
+        </div>
+      `;
+      attachBallEvents(ballEl);
+      layer.appendChild(ballEl);
+    }
+
+    function renderBenches() {
+      const homeGrid = document.getElementById('homeBenchGrid');
+      const awayGrid = document.getElementById('awayBenchGrid');
+      homeGrid.innerHTML = '';
+      awayGrid.innerHTML = '';
+
+      const homeSubs = players.filter(p => p.team === 'home' && !p.onCourt).sort((a, b) => a.number - b.number);
+      const awaySubs = players.filter(p => p.team === 'away' && !p.onCourt).sort((a, b) => a.number - b.number);
+
+      // Render 9 slots for Home
+      for (let slot = 0; slot < 9; slot++) {
+        const sub = homeSubs[slot];
+        const cell = document.createElement('div');
+        cell.className = 'flex flex-col items-center justify-center min-h-[46px] rounded bg-slate-900/70 border border-slate-800/80 p-0.5 relative';
+        if (sub) {
+          cell.appendChild(createBenchTokenElement(sub));
+        } else {
+          cell.innerHTML = `<span class="text-[9px] text-slate-600 font-sport">${slot + 1}</span>`;
+        }
+        homeGrid.appendChild(cell);
+      }
+
+      // Render 9 slots for Away
+      for (let slot = 0; slot < 9; slot++) {
+        const sub = awaySubs[slot];
+        const cell = document.createElement('div');
+        cell.className = 'flex flex-col items-center justify-center min-h-[46px] rounded bg-slate-900/70 border border-slate-800/80 p-0.5 relative';
+        if (sub) {
+          cell.appendChild(createBenchTokenElement(sub));
+        } else {
+          cell.innerHTML = `<span class="text-[9px] text-slate-600 font-sport">${slot + 1}</span>`;
+        }
+        awayGrid.appendChild(cell);
+      }
+    }
+
+    function createBenchTokenElement(p) {
+      const bgColor = p.team === 'home' ? homeColor : awayColor;
+      const textColor = getContrastTextColor(bgColor);
+
+      const btn = document.createElement('div');
+      btn.className = 'cursor-grab active:cursor-grabbing flex flex-col items-center group touch-none';
+      btn.title = `ลาก #${p.number} (${p.role}) ลงสนาม หรือดับเบิลคลิกเพื่อแก้ไข`;
+
+      btn.innerHTML = `
+        <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center font-sport font-bold text-xs border border-white/85 shadow group-hover:scale-110 transition"
+             style="background-color: ${bgColor}; color: ${textColor};">
+          ${p.number}
+        </div>
+        <span class="text-[8px] font-bold text-slate-400 leading-none mt-0.5">${p.role}</span>
+      `;
+
+      // Drag from bench onto court
+      btn.addEventListener('pointerdown', (e) => {
+        if (currentTool !== 'move') setTool('move');
+        e.preventDefault();
+        startBenchToCourtDrag(e, p);
+      });
+
+      btn.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        openEditModal(p.id);
+      });
+
+      return btn;
+    }
+
+    function updateCounters() {
+      const homeOn = players.filter(p => p.team === 'home' && p.onCourt).length;
+      const awayOn = players.filter(p => p.team === 'away' && p.onCourt).length;
+      const homeBench = 14 - homeOn;
+      const awayBench = 14 - awayOn;
+
+      document.getElementById('onCourtCountHome').textContent = homeOn;
+      document.getElementById('onCourtCountAway').textContent = awayOn;
+      document.getElementById('homeBenchCountBadge').textContent = `สำรอง ${homeBench} คน (รวม 14)`;
+      document.getElementById('awayBenchCountBadge').textContent = `สำรอง ${awayBench} คน (รวม 14)`;
+    }
+
+    // ==========================================
+    // 4. COORDINATE MAPPING (FULL <-> HALF COURT)
+    // ==========================================
+    function mapCoordForView(fullX, fullY) {
+      if (courtView === 'full') {
+        return { x: fullX, y: fullY };
+      }
+      // Half court focuses on attacking right half (fullX: 45..100 -> viewY: 94..6, fullY: 0..100 -> viewX: 15..85)
+      const normX = Math.max(0, Math.min(1, (fullX - 45) / 55));
+      const viewX = 15 + (fullY / 100) * 70;
+      const viewY = 93 - normX * 86;
+      return { x: viewX, y: viewY };
+    }
+
+    function unmapCoordFromView(viewX, viewY) {
+      if (courtView === 'full') {
+        return {
+          x: Math.max(2, Math.min(98, viewX)),
+          y: Math.max(4, Math.min(96, viewY))
+        };
+      }
+      const normY = Math.max(0, Math.min(1, (93 - viewY) / 86));
+      const fullX = 45 + normY * 55;
+      const fullY = Math.max(3, Math.min(97, ((viewX - 15) / 70) * 100));
+      return { x: fullX, y: fullY };
+    }
+
+    function setCourtView(mode) {
+      courtView = mode;
+      const btnFull = document.getElementById('btnViewFull');
+      const btnHalf = document.getElementById('btnViewHalf');
+      const fullLines = document.getElementById('fullCourtLines');
+      const halfLines = document.getElementById('halfCourtLines');
+
+      if (mode === 'full') {
+        btnFull.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow';
+        btnHalf.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        fullLines.style.display = 'block';
+        halfLines.style.display = 'none';
+      } else {
+        btnHalf.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow';
+        btnFull.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        fullLines.style.display = 'none';
+        halfLines.style.display = 'block';
+      }
+      renderAll();
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('labelStateText').textContent = showLabels ? 'เปิด' : 'ปิด';
+      renderCourtTokens();
+    }
+
+    // ==========================================
+    // 5. DRAG & DROP ENGINE (ON-COURT & BENCH)
+    // ==========================================
+    function attachTokenEvents(el, player) {
+      let isDragging = false;
+      let startX, startY;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (currentTool !== 'move') return;
+        e.stopPropagation();
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        el.classList.add('token-dragging');
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        const rawViewX = ((e.clientX - rect.left) / rect.width) * 100;
+        const rawViewY = ((e.clientY - rect.top) / rect.height) * 100;
+
+        // Visual feedback even slightly below court for subbing off
+        el.style.left = `${Math.max(2, Math.min(98, rawViewX))}%`;
+        el.style.top = `${Math.max(3, Math.min(108, rawViewY))}%`;
+
+        const fullPos = unmapCoordFromView(rawViewX, rawViewY);
+        player.x = fullPos.x;
+        player.y = fullPos.y;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove('token-dragging');
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        // If dragged below the bottom edge of the court -> send to substitutes bench
+        if (e.clientY > rect.bottom + 8) {
+          player.onCourt = false;
+          renderAll();
+        } else {
+          renderCourtTokens();
+        }
+      });
+
+      el.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        openEditModal(player.id);
+      });
+    }
+
+    function startBenchToCourtDrag(e, player) {
+      const courtRect = document.getElementById('courtWrapper').getBoundingClientRect();
+
+      // Create floating ghost token
+      const ghost = document.createElement('div');
+      const bgColor = player.team === 'home' ? homeColor : awayColor;
+      const textColor = getContrastTextColor(bgColor);
+      ghost.className = 'fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 scale-125';
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      ghost.innerHTML = `
+        <div class="w-9 h-9 rounded-full flex items-center justify-center font-sport font-bold text-base border-2 border-white shadow-2xl"
+             style="background-color: ${bgColor}; color: ${textColor};">
+          ${player.number}
+        </div>
+      `;
+      document.body.appendChild(ghost);
+
+      const onMove = (ev) => {
+        ghost.style.left = `${ev.clientX}px`;
+        ghost.style.top = `${ev.clientY}px`;
+      };
+
+      const onUp = (ev) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        ghost.remove();
+
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        if (
+          ev.clientX >= rect.left &&
+          ev.clientX <= rect.right &&
+          ev.clientY >= rect.top &&
+          ev.clientY <= rect.bottom
+        ) {
+          const viewX = ((ev.clientX - rect.left) / rect.width) * 100;
+          const viewY = ((ev.clientY - rect.top) / rect.height) * 100;
+          const fullPos = unmapCoordFromView(viewX, viewY);
+          player.onCourt = true;
+          player.x = fullPos.x;
+          player.y = fullPos.y;
+          renderAll();
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function attachBallEvents(el) {
+      let isDragging = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (currentTool !== 'move') return;
+        e.stopPropagation();
+        isDragging = true;
+        el.classList.add('token-dragging');
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        const viewX = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+        const viewY = Math.max(3, Math.min(97, ((e.clientY - rect.top) / rect.height) * 100));
+        el.style.left = `${viewX}%`;
+        el.style.top = `${viewY}%`;
+
+        const fullPos = unmapCoordFromView(viewX, viewY);
+        ball.x = fullPos.x;
+        ball.y = fullPos.y;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove('token-dragging');
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+    }
+
+    // ==========================================
+    // 6. TACTICAL FORMATIONS & SET PIECES
+    // ==========================================
+    function ensureFiveOnCourt(team) {
+      const teamPlayers = players.filter(p => p.team === team);
+      let onCourt = teamPlayers.filter(p => p.onCourt);
+
+      if (onCourt.length < 5) {
+        const needed = 5 - onCourt.length;
+        const subs = teamPlayers.filter(p => !p.onCourt).slice(0, needed);
+        subs.forEach(s => s.onCourt = true);
+      } else if (onCourt.length > 5) {
+        onCourt.slice(5).forEach(extra => extra.onCourt = false);
+      }
+      return players.filter(p => p.team === team && p.onCourt);
+    }
+
+    function applyHomeFormation(type) {
+      activeHomeFormation = type;
+      const five = ensureFiveOnCourt('home');
+
+      // Highlight button
+      document.querySelectorAll('.formation-btn').forEach(b => {
+        b.classList.remove('border-sky-500', 'bg-sky-500/20');
+        b.classList.add('border-slate-700', 'bg-slate-800/70');
+      });
+      const activeBtn = document.getElementById(`form-${type}`);
+      if (activeBtn && type !== '5-0') {
+        activeBtn.classList.remove('border-slate-700', 'bg-slate-800/70');
+        activeBtn.classList.add('border-sky-500', 'bg-sky-500/20');
+      }
+
+      const presets = {
+        '2-1-1': {
+          label: '2-1-1 (Y-Shape)',
+          roles: ['GK', 'FIXO', 'ALA', 'FIXO', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 25, y: 30 }, { x: 40, y: 50 }, { x: 25, y: 70 }, { x: 56, y: 50 }],
+          ball: { x: 26, y: 34 }
+        },
+        '3-1': {
+          label: '3-1 (Diamond)',
+          roles: ['GK', 'FIXO', 'ALA', 'ALA', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 24, y: 50 }, { x: 38, y: 20 }, { x: 38, y: 80 }, { x: 57, y: 50 }],
+          ball: { x: 25.5, y: 50 }
+        },
+        '4-0': {
+          label: '4-0 (Rotation)',
+          roles: ['GK', 'FIXO', 'ALA', 'ALA', 'FIXO'],
+          coords: [{ x: 8, y: 50 }, { x: 35, y: 36 }, { x: 41, y: 16 }, { x: 41, y: 84 }, { x: 35, y: 64 }],
+          ball: { x: 36.5, y: 36 }
+        },
+        '2-2': {
+          label: '2-2 (Box)',
+          roles: ['GK', 'FIXO', 'FIXO', 'PIVOT', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 26, y: 30 }, { x: 26, y: 70 }, { x: 52, y: 26 }, { x: 52, y: 74 }],
+          ball: { x: 27.5, y: 30 }
+        },
+        '5-0': {
+          label: '5-0 (Power Play)',
+          roles: ['GK-FLY', 'ALA', 'ALA', 'PIVOT', 'PIVOT'],
+          coords: [{ x: 60, y: 50 }, { x: 66, y: 18 }, { x: 66, y: 82 }, { x: 86, y: 26 }, { x: 86, y: 74 }],
+          ball: { x: 61.5, y: 50 }
+        }
+      };
+
+      const selected = presets[type];
+      five.forEach((p, idx) => {
+        p.x = selected.coords[idx].x;
+        p.y = selected.coords[idx].y;
+        p.role = selected.roles[idx];
+      });
+      ball.x = selected.ball.x;
+      ball.y = selected.ball.y;
+
+      updateFormationStatus(selected.label);
+      renderAll();
+    }
+
+    function applyAwayFormation(type) {
+      activeAwayFormation = type;
+      const five = ensureFiveOnCourt('away');
+
+      const presets = {
+        '2-2-low': {
+          label: '2-2 รับต่ำ',
+          coords: [{ x: 92.5, y: 50 }, { x: 79, y: 33 }, { x: 65, y: 31 }, { x: 79, y: 67 }, { x: 65, y: 69 }]
+        },
+        '1-2-1-mid': {
+          label: '1-2-1 กลางสนาม',
+          coords: [{ x: 92, y: 50 }, { x: 75, y: 50 }, { x: 61, y: 27 }, { x: 61, y: 73 }, { x: 49, y: 50 }]
+        },
+        'high-press': {
+          label: 'เพรสซิ่งแดนบน',
+          coords: [{ x: 90, y: 50 }, { x: 54, y: 50 }, { x: 36, y: 24 }, { x: 36, y: 76 }, { x: 22, y: 50 }]
+        }
+      };
+
+      const selected = presets[type];
+      five.forEach((p, idx) => {
+        p.x = selected.coords[idx].x;
+        p.y = selected.coords[idx].y;
+      });
+
+      updateFormationStatus(null, selected.label);
+      renderAll();
+    }
+
+    function applySetPiece(type) {
+      const homeFive = ensureFiveOnCourt('home');
+      const awayFive = ensureFiveOnCourt('away');
+
+      if (type === 'kick-in') {
+        const coords = [{ x: 10, y: 50 }, { x: 66, y: 95 }, { x: 62, y: 64 }, { x: 76, y: 36 }, { x: 84, y: 68 }];
+        const aCoords = [{ x: 93, y: 50 }, { x: 78, y: 74 }, { x: 74, y: 55 }, { x: 83, y: 42 }, { x: 86, y: 66 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 66, y: 93 };
+        updateFormationStatus('ลูกคิกอิน (Kick-In)', 'ป้องกันคิกอิน');
+      } else if (type === 'corner') {
+        const coords = [{ x: 12, y: 50 }, { x: 95, y: 93 }, { x: 76, y: 62 }, { x: 84, y: 38 }, { x: 90, y: 65 }];
+        const aCoords = [{ x: 94, y: 53 }, { x: 88, y: 76 }, { x: 85, y: 56 }, { x: 88, y: 40 }, { x: 92, y: 65 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 95.5, y: 93 };
+        updateFormationStatus('ลูกเตะมุม (Corner)', 'ป้องกันเตะมุม');
+      } else if (type === 'free-kick') {
+        const coords = [{ x: 10, y: 50 }, { x: 72, y: 46 }, { x: 73, y: 54 }, { x: 84, y: 25 }, { x: 85, y: 75 }];
+        const aCoords = [{ x: 93, y: 50 }, { x: 83, y: 47 }, { x: 83, y: 53 }, { x: 87, y: 30 }, { x: 87, y: 70 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 73.5, y: 50 };
+        updateFormationStatus('ลูกฟรีคิกหน้าเขตโทษ', 'ตั้งกำแพง 5m');
+      }
+      renderAll();
+    }
+
+    function updateFormationStatus(homeName, awayName) {
+      const current = document.getElementById('activeFormationLabel').textContent.split(' vs ');
+      const h = homeName || current[0];
+      const a = awayName || current[1] || '2-2 รับต่ำ';
+      document.getElementById('activeFormationLabel').textContent = `${h} vs ${a}`;
+    }
+
+    // ==========================================
+    // 7. TACTICAL DRAWING TOOLS (SVG OVERLAY)
+    // ==========================================
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-600/30');
+        btn.classList.add('bg-slate-800/70', 'text-slate-300');
+      });
+      const active = document.getElementById(`tool-${tool}`);
+      active.classList.remove('bg-slate-800/70', 'text-slate-300');
+      active.classList.add('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-600/30');
+
+      const tokensLayer = document.getElementById('tokensLayer');
+      const drawingSvg = document.getElementById('drawingSvg');
+
+      if (tool === 'move') {
+        tokensLayer.style.pointerEvents = 'auto';
+        drawingSvg.style.pointerEvents = 'none';
+      } else {
+        tokensLayer.style.pointerEvents = 'none';
+        drawingSvg.style.pointerEvents = 'auto';
+        drawingSvg.style.cursor = 'crosshair';
+      }
+    }
+
+    function setDrawColor(hex) {
+      drawColor = hex;
+      document.querySelectorAll('.color-dot').forEach(dot => {
+        if (dot.dataset.color === hex) {
+          dot.classList.add('ring-2', 'ring-white', 'scale-110');
+          dot.classList.remove('opacity-75');
+        } else {
+          dot.classList.remove('ring-2', 'ring-white', 'scale-110');
+          dot.classList.add('opacity-75');
+        }
+      });
+    }
+
+    function getArrowMarkerId(hex) {
+      const map = {
+        '#FACC15': 'url(#arrow-yellow)',
+        '#FFFFFF': 'url(#arrow-white)',
+        '#38BDF8': 'url(#arrow-sky)',
+        '#FB7185': 'url(#arrow-rose)',
+        '#4ADE80': 'url(#arrow-green)'
+      };
+      return map[hex] || 'url(#arrow-yellow)';
+    }
+
+    function buildDrawingElement(d) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const marker = getArrowMarkerId(d.color);
+
+      if (d.type === 'zone') {
+        const el = document.createElementNS(ns, 'ellipse');
+        const cx = (d.x1 + d.x2) / 2;
+        const cy = (d.y1 + d.y2) / 2;
+        const rx = Math.max(15, Math.abs(d.x2 - d.x1) / 2);
+        const ry = Math.max(15, Math.abs(d.y2 - d.y1) / 2);
+        el.setAttribute('cx', cx);
+        el.setAttribute('cy', cy);
+        el.setAttribute('rx', rx);
+        el.setAttribute('ry', ry);
+        el.setAttribute('fill', d.color);
+        el.setAttribute('fill-opacity', '0.18');
+        el.setAttribute('stroke', d.color);
+        el.setAttribute('stroke-width', '3');
+        el.setAttribute('stroke-dasharray', '8 6');
+        return el;
+      }
+
+      if (d.type === 'dribble') {
+        const path = document.createElementNS(ns, 'path');
+        const dx = d.x2 - d.x1;
+        const dy = d.y2 - d.y1;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(2, Math.floor(dist / 18));
+        const angle = Math.atan2(dy, dx);
+        const perpX = -Math.sin(angle) * 7;
+        const perpY = Math.cos(angle) * 7;
+
+        let dStr = `M ${d.x1} ${d.y1}`;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const prevT = (i - 0.5) / steps;
+          const sign = i % 2 === 0 ? 1 : -1;
+          const cx = d.x1 + dx * prevT + perpX * sign;
+          const cy = d.y1 + dy * prevT + perpY * sign;
+          const ex = d.x1 + dx * t;
+          const ey = d.y1 + dy * t;
+          dStr += ` Q ${cx} ${cy}, ${ex} ${ey}`;
+        }
+        path.setAttribute('d', dStr);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', d.color);
+        path.setAttribute('stroke-width', '3.5');
+        path.setAttribute('marker-end', marker);
+        return path;
+      }
+
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', d.x1);
+      line.setAttribute('y1', d.y1);
+      line.setAttribute('x2', d.x2);
+      line.setAttribute('y2', d.y2);
+      line.setAttribute('stroke', d.color);
+      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('marker-end', marker);
+
+      if (d.type === 'pass') {
+        line.setAttribute('stroke-width', '3.5');
+        line.setAttribute('stroke-dasharray', '10 8');
+      } else if (d.type === 'shoot') {
+        line.setAttribute('stroke-width', '5.5');
+      } else {
+        line.setAttribute('stroke-width', '3.5');
+      }
+      return line;
+    }
+
+    function renderDrawings() {
+      const layer = document.getElementById('savedDrawingsLayer');
+      layer.innerHTML = '';
+      drawings.forEach(d => layer.appendChild(buildDrawingElement(d)));
+    }
+
+    // Interactive SVG Drawing Listeners
+    (function initSvgDrawing() {
+      const svg = document.getElementById('drawingSvg');
+      const activeLayer = document.getElementById('activeDrawingLayer');
+      let drawingStart = null;
+
+      function getSvgCoords(e) {
+        const rect = svg.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * 1000,
+          y: ((e.clientY - rect.top) / rect.height) * 500
+        };
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (currentTool === 'move') return;
+        drawingStart = getSvgCoords(e);
+        svg.setPointerCapture(e.pointerId);
+      });
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!drawingStart) return;
+        const curr = getSvgCoords(e);
+        activeLayer.innerHTML = '';
+        activeLayer.appendChild(buildDrawingElement({
+          type: currentTool,
+          color: drawColor,
+          x1: drawingStart.x,
+          y1: drawingStart.y,
+          x2: curr.x,
+          y2: curr.y
+        }));
+      });
+
+      svg.addEventListener('pointerup', (e) => {
+        if (!drawingStart) return;
+        const end = getSvgCoords(e);
+        activeLayer.innerHTML = '';
+        try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (Math.hypot(end.x - drawingStart.x, end.y - drawingStart.y) > 12) {
+          drawings.push({
+            type: currentTool,
+            color: drawColor,
+            x1: drawingStart.x,
+            y1: drawingStart.y,
+            x2: end.x,
+            y2: end.y
+          });
+          renderDrawings();
+        }
+        drawingStart = null;
+      });
+    })();
+
+    function undoDrawing() {
+      drawings.pop();
+      renderDrawings();
+    }
+
+    function clearDrawings() {
+      drawings = [];
+      renderDrawings();
+    }
+
+    // ==========================================
+    // 8. DOUBLE-CLICK PLAYER EDITOR MODAL
+    // ==========================================
+    function openEditModal(playerId) {
+      const p = players.find(item => item.id === playerId);
+      if (!p) return;
+      editingPlayerId = playerId;
+
+      document.getElementById('editPlayerNumber').value = p.number;
+      document.getElementById('editPlayerRole').value = ['GK', 'FIXO', 'ALA', 'PIVOT'].includes(p.role) ? p.role : 'ALA';
+      document.getElementById('editPlayerName').value = p.name || '';
+      document.getElementById('editPlayerCaptain').checked = !!p.isCaptain;
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingPlayerId = null;
+    }
+
+    function savePlayerEdit() {
+      const p = players.find(item => item.id === editingPlayerId);
+      if (!p) return;
+
+      const num = parseInt(document.getElementById('editPlayerNumber').value, 10);
+      if (!isNaN(num) && num >= 1 && num <= 99) {
+        p.number = num;
+      }
+      p.role = document.getElementById('editPlayerRole').value;
+      p.name = document.getElementById('editPlayerName').value.trim();
+
+      const makeCaptain = document.getElementById('editPlayerCaptain').checked;
+      if (makeCaptain) {
+        players.filter(item => item.team === p.team).forEach(item => item.isCaptain = false);
+      }
+      p.isCaptain = makeCaptain;
+
+      closeEditModal();
+      renderAll();
+    }
+
+    function resetFullBoard() {
+      players = createInitialPlayers();
+      ball = { x: 26, y: 34 };
+      drawings = [];
+      setCourtView('full');
+      setTool('move');
+      applyHomeFormation('2-1-1');
+      applyAwayFormation('2-2-low');
+    }
+
+    // Initialize Board on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
