@@ -885,4 +885,653 @@
       return { x: viewX, y: viewY };
     }
 
-    function unmapCoordFromView(
+    function unmapCoordFromView(viewX, viewY) {
+      if (courtView === 'full') {
+        return {
+          x: Math.max(2, Math.min(98, viewX)),
+          y: Math.max(4, Math.min(96, viewY))
+        };
+      }
+      const normY = Math.max(0, Math.min(1, (93 - viewY) / 86));
+      const fullX = 45 + normY * 55;
+      const fullY = Math.max(3, Math.min(97, ((viewX - 15) / 70) * 100));
+      return { x: fullX, y: fullY };
+    }
+
+    function setCourtView(mode) {
+      courtView = mode;
+      const btnFull = document.getElementById('btnViewFull');
+      const btnHalf = document.getElementById('btnViewHalf');
+      const fullLines = document.getElementById('fullCourtLines');
+      const halfLines = document.getElementById('halfCourtLines');
+
+      if (mode === 'full') {
+        btnFull.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow';
+        btnHalf.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        fullLines.style.display = 'block';
+        halfLines.style.display = 'none';
+      } else {
+        btnHalf.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow';
+        btnFull.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        fullLines.style.display = 'none';
+        halfLines.style.display = 'block';
+      }
+      renderAll();
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('labelStateText').textContent = showLabels ? 'เปิด' : 'ปิด';
+      renderCourtTokens();
+    }
+
+    // ==========================================
+    // 5. DRAG & DROP + RELIABLE DOUBLE-TAP ENGINE
+    // ==========================================
+    function attachTokenEvents(el, player) {
+      let isDragging = false;
+      let hasMoved = false;
+      let startX = 0, startY = 0;
+      let lastTapTime = 0;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (currentTool !== 'move') return;
+        e.stopPropagation();
+
+        const now = Date.now();
+        if (now - lastTapTime < 350) {
+          // ตรวจจับการแตะ/คลิก 2 ครั้งสำเร็จ -> เปิดหน้าต่างแก้ไขทันที
+          lastTapTime = 0;
+          isDragging = false;
+          openEditModal(player.id);
+          return;
+        }
+        lastTapTime = now;
+
+        isDragging = true;
+        hasMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        el.classList.add('token-dragging');
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) {
+          hasMoved = true;
+        }
+        if (!hasMoved) return;
+
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        const rawViewX = ((e.clientX - rect.left) / rect.width) * 100;
+        const rawViewY = ((e.clientY - rect.top) / rect.height) * 100;
+
+        el.style.left = `${Math.max(2, Math.min(98, rawViewX))}%`;
+        el.style.top = `${Math.max(3, Math.min(108, rawViewY))}%`;
+
+        const fullPos = unmapCoordFromView(rawViewX, rawViewY);
+        player.x = fullPos.x;
+        player.y = fullPos.y;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove('token-dragging');
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (hasMoved) {
+          const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+          if (e.clientY > rect.bottom + 8) {
+            player.onCourt = false;
+            renderAll();
+          } else {
+            renderCourtTokens();
+          }
+        }
+      });
+    }
+
+    function startBenchToCourtDrag(e, player) {
+      let hasMoved = false;
+      const startX = e.clientX;
+      const startY = e.clientY;
+
+      const ghost = document.createElement('div');
+      const bgColor = player.team === 'home' ? homeColor : awayColor;
+      const textColor = getContrastTextColor(bgColor);
+      ghost.className = 'fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 scale-125 hidden';
+      ghost.innerHTML = `
+        <div class="w-9 h-9 rounded-full flex items-center justify-center font-sport font-bold text-base border-2 border-white shadow-2xl"
+             style="background-color: ${bgColor}; color: ${textColor};">
+          ${player.number}
+        </div>
+      `;
+      document.body.appendChild(ghost);
+
+      const onMove = (ev) => {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
+          hasMoved = true;
+          ghost.classList.remove('hidden');
+        }
+        ghost.style.left = `${ev.clientX}px`;
+        ghost.style.top = `${ev.clientY}px`;
+      };
+
+      const onUp = (ev) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        ghost.remove();
+
+        if (!hasMoved) return;
+
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        if (
+          ev.clientX >= rect.left &&
+          ev.clientX <= rect.right &&
+          ev.clientY >= rect.top &&
+          ev.clientY <= rect.bottom
+        ) {
+          const viewX = ((ev.clientX - rect.left) / rect.width) * 100;
+          const viewY = ((ev.clientY - rect.top) / rect.height) * 100;
+          const fullPos = unmapCoordFromView(viewX, viewY);
+          player.onCourt = true;
+          player.x = fullPos.x;
+          player.y = fullPos.y;
+          renderAll();
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function attachBallEvents(el) {
+      let isDragging = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (currentTool !== 'move') return;
+        e.stopPropagation();
+        isDragging = true;
+        el.classList.add('token-dragging');
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = document.getElementById('courtWrapper').getBoundingClientRect();
+        const viewX = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+        const viewY = Math.max(3, Math.min(97, ((e.clientY - rect.top) / rect.height) * 100));
+        el.style.left = `${viewX}%`;
+        el.style.top = `${viewY}%`;
+
+        const fullPos = unmapCoordFromView(viewX, viewY);
+        ball.x = fullPos.x;
+        ball.y = fullPos.y;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove('token-dragging');
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+    }
+
+    // ==========================================
+    // 6. TACTICAL FORMATIONS & SET PIECES
+    // ==========================================
+    function ensureFiveOnCourt(team) {
+      const teamPlayers = players.filter(p => p.team === team);
+      let onCourt = teamPlayers.filter(p => p.onCourt);
+
+      if (onCourt.length < 5) {
+        const needed = 5 - onCourt.length;
+        const subs = teamPlayers.filter(p => !p.onCourt).slice(0, needed);
+        subs.forEach(s => s.onCourt = true);
+      } else if (onCourt.length > 5) {
+        onCourt.slice(5).forEach(extra => extra.onCourt = false);
+      }
+      return players.filter(p => p.team === team && p.onCourt);
+    }
+
+    function applyHomeFormation(type) {
+      activeHomeFormation = type;
+      const five = ensureFiveOnCourt('home');
+
+      document.querySelectorAll('.formation-btn').forEach(b => {
+        b.classList.remove('border-sky-500', 'bg-sky-500/20');
+        b.classList.add('border-slate-700', 'bg-slate-800/70');
+      });
+      const activeBtn = document.getElementById(`form-${type}`);
+      if (activeBtn && type !== '5-0') {
+        activeBtn.classList.remove('border-slate-700', 'bg-slate-800/70');
+        activeBtn.classList.add('border-sky-500', 'bg-sky-500/20');
+      }
+
+      const presets = {
+        '2-1-1': {
+          label: '2-1-1 (Y-Shape)',
+          roles: ['GK', 'FIXO', 'ALA', 'FIXO', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 25, y: 30 }, { x: 40, y: 50 }, { x: 25, y: 70 }, { x: 56, y: 50 }],
+          ball: { x: 26, y: 34 }
+        },
+        '3-1': {
+          label: '3-1 (Diamond)',
+          roles: ['GK', 'FIXO', 'ALA', 'ALA', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 24, y: 50 }, { x: 38, y: 20 }, { x: 38, y: 80 }, { x: 57, y: 50 }],
+          ball: { x: 25.5, y: 50 }
+        },
+        '4-0': {
+          label: '4-0 (Rotation)',
+          roles: ['GK', 'FIXO', 'ALA', 'ALA', 'FIXO'],
+          coords: [{ x: 8, y: 50 }, { x: 35, y: 36 }, { x: 41, y: 16 }, { x: 41, y: 84 }, { x: 35, y: 64 }],
+          ball: { x: 36.5, y: 36 }
+        },
+        '2-2': {
+          label: '2-2 (Box)',
+          roles: ['GK', 'FIXO', 'FIXO', 'PIVOT', 'PIVOT'],
+          coords: [{ x: 7.5, y: 50 }, { x: 26, y: 30 }, { x: 26, y: 70 }, { x: 52, y: 26 }, { x: 52, y: 74 }],
+          ball: { x: 27.5, y: 30 }
+        },
+        '5-0': {
+          label: '5-0 (Power Play)',
+          roles: ['GK-FLY', 'ALA', 'ALA', 'PIVOT', 'PIVOT'],
+          coords: [{ x: 60, y: 50 }, { x: 66, y: 18 }, { x: 66, y: 82 }, { x: 86, y: 26 }, { x: 86, y: 74 }],
+          ball: { x: 61.5, y: 50 }
+        }
+      };
+
+      const selected = presets[type];
+      five.forEach((p, idx) => {
+        p.x = selected.coords[idx].x;
+        p.y = selected.coords[idx].y;
+        p.role = selected.roles[idx];
+      });
+      ball.x = selected.ball.x;
+      ball.y = selected.ball.y;
+
+      updateFormationStatus(selected.label);
+      renderAll();
+    }
+
+    function applyAwayFormation(type) {
+      activeAwayFormation = type;
+      const five = ensureFiveOnCourt('away');
+
+      const presets = {
+        '2-2-low': {
+          label: '2-2 รับต่ำ',
+          coords: [{ x: 92.5, y: 50 }, { x: 79, y: 33 }, { x: 65, y: 31 }, { x: 79, y: 67 }, { x: 65, y: 69 }]
+        },
+        '1-2-1-mid': {
+          label: '1-2-1 กลางสนาม',
+          coords: [{ x: 92, y: 50 }, { x: 75, y: 50 }, { x: 61, y: 27 }, { x: 61, y: 73 }, { x: 49, y: 50 }]
+        },
+        'high-press': {
+          label: 'เพรสซิ่งแดนบน',
+          coords: [{ x: 90, y: 50 }, { x: 54, y: 50 }, { x: 36, y: 24 }, { x: 36, y: 76 }, { x: 22, y: 50 }]
+        }
+      };
+
+      const selected = presets[type];
+      five.forEach((p, idx) => {
+        p.x = selected.coords[idx].x;
+        p.y = selected.coords[idx].y;
+      });
+
+      updateFormationStatus(null, selected.label);
+      renderAll();
+    }
+
+    function applySetPiece(type) {
+      const homeFive = ensureFiveOnCourt('home');
+      const awayFive = ensureFiveOnCourt('away');
+
+      if (type === 'kick-in') {
+        const coords = [{ x: 10, y: 50 }, { x: 66, y: 95 }, { x: 62, y: 64 }, { x: 76, y: 36 }, { x: 84, y: 68 }];
+        const aCoords = [{ x: 93, y: 50 }, { x: 78, y: 74 }, { x: 74, y: 55 }, { x: 83, y: 42 }, { x: 86, y: 66 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 66, y: 93 };
+        updateFormationStatus('ลูกคิกอิน (Kick-In)', 'ป้องกันคิกอิน');
+      } else if (type === 'corner') {
+        const coords = [{ x: 12, y: 50 }, { x: 95, y: 93 }, { x: 76, y: 62 }, { x: 84, y: 38 }, { x: 90, y: 65 }];
+        const aCoords = [{ x: 94, y: 53 }, { x: 88, y: 76 }, { x: 85, y: 56 }, { x: 88, y: 40 }, { x: 92, y: 65 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 95.5, y: 93 };
+        updateFormationStatus('ลูกเตะมุม (Corner)', 'ป้องกันเตะมุม');
+      } else if (type === 'free-kick') {
+        const coords = [{ x: 10, y: 50 }, { x: 72, y: 46 }, { x: 73, y: 54 }, { x: 84, y: 25 }, { x: 85, y: 75 }];
+        const aCoords = [{ x: 93, y: 50 }, { x: 83, y: 47 }, { x: 83, y: 53 }, { x: 87, y: 30 }, { x: 87, y: 70 }];
+        homeFive.forEach((p, i) => { p.x = coords[i].x; p.y = coords[i].y; });
+        awayFive.forEach((p, i) => { p.x = aCoords[i].x; p.y = aCoords[i].y; });
+        ball = { x: 73.5, y: 50 };
+        updateFormationStatus('ลูกฟรีคิกหน้าเขตโทษ', 'ตั้งกำแพง 5m');
+      }
+      renderAll();
+    }
+
+    function updateFormationStatus(homeName, awayName) {
+      const current = document.getElementById('activeFormationLabel').textContent.split(' vs ');
+      const h = homeName || current[0];
+      const a = awayName || current[1] || '2-2 รับต่ำ';
+      document.getElementById('activeFormationLabel').textContent = `${h} vs ${a}`;
+    }
+
+    // ==========================================
+    // 7. TACTICAL DRAWING TOOLS
+    // ==========================================
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-600/30');
+        btn.classList.add('bg-slate-800/70', 'text-slate-300');
+      });
+      const active = document.getElementById(`tool-${tool}`);
+      active.classList.remove('bg-slate-800/70', 'text-slate-300');
+      active.classList.add('bg-sky-600', 'text-white', 'shadow-md', 'shadow-sky-600/30');
+
+      const tokensLayer = document.getElementById('tokensLayer');
+      const drawingSvg = document.getElementById('drawingSvg');
+
+      if (tool === 'move') {
+        tokensLayer.style.pointerEvents = 'auto';
+        drawingSvg.style.pointerEvents = 'none';
+      } else {
+        tokensLayer.style.pointerEvents = 'none';
+        drawingSvg.style.pointerEvents = 'auto';
+        drawingSvg.style.cursor = 'crosshair';
+      }
+    }
+
+    function setDrawColor(hex) {
+      drawColor = hex;
+      document.querySelectorAll('.color-dot').forEach(dot => {
+        if (dot.dataset.color === hex) {
+          dot.classList.add('ring-2', 'ring-white', 'scale-110');
+          dot.classList.remove('opacity-75');
+        } else {
+          dot.classList.remove('ring-2', 'ring-white', 'scale-110');
+          dot.classList.add('opacity-75');
+        }
+      });
+    }
+
+    function getArrowMarkerId(hex) {
+      const map = {
+        '#FACC15': 'url(#arrow-yellow)',
+        '#FFFFFF': 'url(#arrow-white)',
+        '#38BDF8': 'url(#arrow-sky)',
+        '#FB7185': 'url(#arrow-rose)',
+        '#4ADE80': 'url(#arrow-green)'
+      };
+      return map[hex] || 'url(#arrow-yellow)';
+    }
+
+    function buildDrawingElement(d) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const marker = getArrowMarkerId(d.color);
+
+      if (d.type === 'zone') {
+        const el = document.createElementNS(ns, 'ellipse');
+        const cx = (d.x1 + d.x2) / 2;
+        const cy = (d.y1 + d.y2) / 2;
+        const rx = Math.max(15, Math.abs(d.x2 - d.x1) / 2);
+        const ry = Math.max(15, Math.abs(d.y2 - d.y1) / 2);
+        el.setAttribute('cx', cx);
+        el.setAttribute('cy', cy);
+        el.setAttribute('rx', rx);
+        el.setAttribute('ry', ry);
+        el.setAttribute('fill', d.color);
+        el.setAttribute('fill-opacity', '0.18');
+        el.setAttribute('stroke', d.color);
+        el.setAttribute('stroke-width', '3');
+        el.setAttribute('stroke-dasharray', '8 6');
+        return el;
+      }
+
+      if (d.type === 'dribble') {
+        const path = document.createElementNS(ns, 'path');
+        const dx = d.x2 - d.x1;
+        const dy = d.y2 - d.y1;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(2, Math.floor(dist / 18));
+        const angle = Math.atan2(dy, dx);
+        const perpX = -Math.sin(angle) * 7;
+        const perpY = Math.cos(angle) * 7;
+
+        let dStr = `M ${d.x1} ${d.y1}`;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const prevT = (i - 0.5) / steps;
+          const sign = i % 2 === 0 ? 1 : -1;
+          const cx = d.x1 + dx * prevT + perpX * sign;
+          const cy = d.y1 + dy * prevT + perpY * sign;
+          const ex = d.x1 + dx * t;
+          const ey = d.y1 + dy * t;
+          dStr += ` Q ${cx} ${cy}, ${ex} ${ey}`;
+        }
+        path.setAttribute('d', dStr);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', d.color);
+        path.setAttribute('stroke-width', '3.5');
+        path.setAttribute('marker-end', marker);
+        return path;
+      }
+
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', d.x1);
+      line.setAttribute('y1', d.y1);
+      line.setAttribute('x2', d.x2);
+      line.setAttribute('y2', d.y2);
+      line.setAttribute('stroke', d.color);
+      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('marker-end', marker);
+
+      if (d.type === 'pass') {
+        line.setAttribute('stroke-width', '3.5');
+        line.setAttribute('stroke-dasharray', '10 8');
+      } else if (d.type === 'shoot') {
+        line.setAttribute('stroke-width', '5.5');
+      } else {
+        line.setAttribute('stroke-width', '3.5');
+      }
+      return line;
+    }
+
+    function renderDrawings() {
+      const layer = document.getElementById('savedDrawingsLayer');
+      layer.innerHTML = '';
+      drawings.forEach(d => layer.appendChild(buildDrawingElement(d)));
+    }
+
+    (function initSvgDrawing() {
+      const svg = document.getElementById('drawingSvg');
+      const activeLayer = document.getElementById('activeDrawingLayer');
+      let drawingStart = null;
+
+      function getSvgCoords(e) {
+        const rect = svg.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * 1000,
+          y: ((e.clientY - rect.top) / rect.height) * 500
+        };
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (currentTool === 'move') return;
+        drawingStart = getSvgCoords(e);
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!drawingStart) return;
+        const curr = getSvgCoords(e);
+        activeLayer.innerHTML = '';
+        activeLayer.appendChild(buildDrawingElement({
+          type: currentTool,
+          color: drawColor,
+          x1: drawingStart.x,
+          y1: drawingStart.y,
+          x2: curr.x,
+          y2: curr.y
+        }));
+      });
+
+      svg.addEventListener('pointerup', (e) => {
+        if (!drawingStart) return;
+        const end = getSvgCoords(e);
+        activeLayer.innerHTML = '';
+        try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (Math.hypot(end.x - drawingStart.x, end.y - drawingStart.y) > 12) {
+          drawings.push({
+            type: currentTool,
+            color: drawColor,
+            x1: drawingStart.x,
+            y1: drawingStart.y,
+            x2: end.x,
+            y2: end.y
+          });
+          renderDrawings();
+        }
+        drawingStart = null;
+      });
+    })();
+
+    function undoDrawing() {
+      drawings.pop();
+      renderDrawings();
+    }
+
+    function clearDrawings() {
+      drawings = [];
+      renderDrawings();
+    }
+
+    // ==========================================
+    // 8. SINGLE PLAYER & FULL ROSTER EDITOR
+    // ==========================================
+    function openEditModal(playerId) {
+      const p = players.find(item => item.id === playerId);
+      if (!p) return;
+      editingPlayerId = playerId;
+
+      const numInput = document.getElementById('editPlayerNumber');
+      numInput.value = p.number;
+      document.getElementById('editPlayerRole').value = ['GK', 'FIXO', 'ALA', 'PIVOT'].includes(p.role) ? p.role : 'ALA';
+      document.getElementById('editPlayerName').value = p.name || '';
+      document.getElementById('editPlayerCaptain').checked = !!p.isCaptain;
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => numInput.focus(), 50);
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingPlayerId = null;
+    }
+
+    function savePlayerEdit() {
+      const p = players.find(item => item.id === editingPlayerId);
+      if (!p) return;
+
+      const num = parseInt(document.getElementById('editPlayerNumber').value, 10);
+      if (!isNaN(num) && num >= 1 && num <= 99) {
+        p.number = num;
+      }
+      p.role = document.getElementById('editPlayerRole').value;
+      p.name = document.getElementById('editPlayerName').value.trim();
+
+      const makeCaptain = document.getElementById('editPlayerCaptain').checked;
+      if (makeCaptain) {
+        players.filter(item => item.team === p.team).forEach(item => item.isCaptain = false);
+      }
+      p.isCaptain = makeCaptain;
+
+      closeEditModal();
+      renderAll();
+    }
+
+    // Full 28-player roster quick editor
+    function openRosterDrawer() {
+      const container = document.getElementById('rosterListContainer');
+      container.innerHTML = '';
+
+      ['home', 'away'].forEach(team => {
+        const col = document.createElement('div');
+        col.className = 'bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2';
+        const title = team === 'home' ? 'ทีมเหย้า (HOME - 14 คน)' : 'ทีมเยือน (AWAY - 14 คน)';
+        const badgeColor = team === 'home' ? homeColor : awayColor;
+        const textColor = getContrastTextColor(badgeColor);
+
+        col.innerHTML = `<h4 class="font-sport font-bold text-sm text-white pb-1 border-b border-slate-800">${title}</h4>`;
+
+        players.filter(p => p.team === team).forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-1.5 text-xs';
+          row.innerHTML = `
+            <span class="w-6 h-6 rounded-full flex items-center justify-center font-sport font-bold text-[11px] shrink-0 border border-white/50" style="background:${badgeColor};color:${textColor};">${p.number}</span>
+            <input type="number" min="1" max="99" value="${p.number}" onchange="quickUpdatePlayer('${p.id}', 'number', this.value)" class="w-12 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center font-sport font-bold text-white" title="เบอร์เสื้อ" />
+            <select onchange="quickUpdatePlayer('${p.id}', 'role', this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-white text-[11px]">
+              <option value="GK" ${p.role === 'GK' ? 'selected' : ''}>GK</option>
+              <option value="FIXO" ${p.role === 'FIXO' ? 'selected' : ''}>FIXO</option>
+              <option value="ALA" ${p.role === 'ALA' ? 'selected' : ''}>ALA</option>
+              <option value="PIVOT" ${p.role === 'PIVOT' ? 'selected' : ''}>PIVOT</option>
+            </select>
+            <input type="text" maxlength="12" value="${p.name || ''}" placeholder="ชื่อเล่น..." oninput="quickUpdatePlayer('${p.id}', 'name', this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white" />
+          `;
+          col.appendChild(row);
+        });
+
+        container.appendChild(col);
+      });
+
+      const modal = document.getElementById('rosterModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function quickUpdatePlayer(id, field, value) {
+      const p = players.find(item => item.id === id);
+      if (!p) return;
+      if (field === 'number') {
+        const num = parseInt(value, 10);
+        if (!isNaN(num) && num >= 1 && num <= 99) p.number = num;
+      } else if (field === 'role') {
+        p.role = value;
+      } else if (field === 'name') {
+        p.name = value.trim();
+      }
+      renderAll();
+    }
+
+    function closeRosterDrawer() {
+      const modal = document.getElementById('rosterModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetFullBoard() {
+      players = createInitialPlayers();
+      ball = { x: 26, y: 34 };
+      drawings = [];
+      setCourtView('full');
+      setTool('move');
+      applyHomeFormation('2-1-1');
+      applyAwayFormation('2-2-low');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
