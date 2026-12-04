@@ -20,7 +20,6 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    /* อนุญาตให้พิมพ์และเลือกข้อความในช่องกรอกข้อมูลได้ปกติ */
     input, textarea, select {
       user-select: text !important;
       -webkit-user-select: text !important;
@@ -115,8 +114,8 @@
           <h1 class="font-sport font-bold text-base sm:text-lg tracking-wide text-white leading-none">
             FUTSAL TACTICAL <span class="text-sky-400">PRO</span>
           </h1>
-          <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded">
-            FIFA 14-Roster
+          <span id="saveStatusPill" class="px-1.5 py-0.5 text-[10px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded transition-opacity">
+            ✓ บันทึกอัตโนมัติ
           </span>
         </div>
         <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">
@@ -143,11 +142,11 @@
 
     <!-- Right Quick Actions -->
     <div class="flex items-center gap-2">
-      <button onclick="openRosterDrawer()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="เปิดตารางแก้ไขเบอร์และชื่อผู้เล่นทั้งหมด">
+      <button onclick="openRosterDrawer()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="จัดการรายชื่อ บันทึก และส่งออกไฟล์">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
-        <span>แก้ไขเบอร์/ชื่อ</span>
+        <span>รายชื่อ/เบอร์เสื้อ</span>
       </button>
 
       <button onclick="toggleLabels()" id="btnToggleLabels" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="แสดง/ซ่อนป้ายตำแหน่ง">
@@ -157,11 +156,11 @@
         <span class="hidden md:inline">ป้าย:</span> <span id="labelStateText" class="text-sky-400 font-semibold">เปิด</span>
       </button>
 
-      <button onclick="resetFullBoard()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition" title="รีเซ็ตกระดานทั้งหมด">
+      <button onclick="resetCourtPositionsOnly()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition" title="รีเซ็ตเฉพาะตำแหน่งยืนและเส้นวาด (รายชื่อและเบอร์เสื้อยังอยู่ครบ)">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
         </svg>
-        <span class="hidden sm:inline">รีเซ็ต</span>
+        <span>จัดตำแหน่งใหม่</span>
       </button>
     </div>
   </header>
@@ -262,20 +261,19 @@
         </div>
 
         <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
           </svg>
-          <span>ลากสลับตัวได้อิสระ • <strong class="text-slate-200">แตะ/คลิก 2 ครั้ง</strong> หรือกดปุ่ม <strong class="text-sky-300">แก้ไขเบอร์/ชื่อ</strong></span>
+          <span>รายชื่อบันทึกในเครื่องอัตโนมัติ • <strong class="text-slate-200">แตะ/คลิก 2 ครั้ง</strong> เพื่อแก้รายตัว</span>
         </div>
       </div>
 
       <!-- COURT + BENCH WRAPPER -->
       <div id="boardContainer" class="w-full max-w-[960px] flex flex-col items-center">
         
-        <!-- THE PITCH (Interactive Arena) -->
+        <!-- THE PITCH -->
         <div id="courtWrapper" class="relative w-full aspect-[2/1] rounded-xl overflow-hidden shadow-[0_0_50px_rgba(2,132,199,0.22)] border-2 border-slate-600/80 bg-[#0B4F9F] select-none">
           
-          <!-- FIFA BLUE FUTSAL COURT SVG -->
           <svg id="courtSvg" viewBox="0 0 1000 500" preserveAspectRatio="none" class="w-full h-full block pointer-events-none">
             <defs>
               <pattern id="courtFloorPattern" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -292,7 +290,7 @@
             <rect x="40" y="30" width="920" height="440" fill="url(#courtFloorPattern)" />
             <rect x="40" y="30" width="920" height="440" fill="url(#courtVignette)" />
 
-            <!-- FULL COURT LINES GROUP -->
+            <!-- FULL COURT LINES -->
             <g id="fullCourtLines" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
               <rect x="40" y="30" width="920" height="440" />
               <line x1="500" y1="30" x2="500" y2="470" />
@@ -332,7 +330,7 @@
               <path d="M 960 228 H 984 M 960 239 H 984 M 960 250 H 984 M 960 261 H 984 M 960 272 H 984 M 968 217 V 283 M 976 217 V 283" stroke="rgba(255,255,255,0.4)" stroke-width="1" />
             </g>
 
-            <!-- HALF COURT LINES GROUP -->
+            <!-- HALF COURT LINES -->
             <g id="halfCourtLines" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
               <rect x="140" y="35" width="720" height="430" />
               <rect x="446" y="13" width="108" height="22" fill="rgba(255,255,255,0.18)" stroke="#FFFFFF" stroke-width="3" />
@@ -372,9 +370,8 @@
           <div id="tokensLayer" class="absolute inset-0 z-30"></div>
         </div>
 
-        <!-- FIFA OFFICIAL 9-SUBSTITUTE BENCH BAR (BELOW COURT) -->
+        <!-- FIFA OFFICIAL 9-SUBSTITUTE BENCH BAR -->
         <div class="w-full mt-2.5 grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <!-- Home Substitutes Bench (Left - 9 Slots) -->
           <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
             <div class="flex items-center justify-between px-1">
               <div class="flex items-center gap-1.5">
@@ -388,7 +385,6 @@
             <div id="homeBenchGrid" class="grid grid-cols-9 gap-1 bg-slate-950/80 p-1.5 rounded-lg border border-slate-800/80 min-h-[54px] items-center"></div>
           </div>
 
-          <!-- Away Substitutes Bench (Right - 9 Slots) -->
           <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
             <div class="flex items-center justify-between px-1">
               <div class="flex items-center gap-1.5">
@@ -418,7 +414,6 @@
           สีเสื้อทีม (Kit Colors)
         </h2>
 
-        <!-- Home Team Color -->
         <div class="mb-3">
           <div class="flex items-center justify-between text-xs mb-1.5">
             <span class="font-semibold text-slate-200">ทีมเหย้า (Home)</span>
@@ -439,7 +434,6 @@
           </div>
         </div>
 
-        <!-- Away Team Color -->
         <div>
           <div class="flex items-center justify-between text-xs mb-1.5">
             <span class="font-semibold text-slate-200">ทีมเยือน (Away)</span>
@@ -475,7 +469,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button onclick="applyHomeFormation('2-1-1')" id="form-2-1-1" class="formation-btn p-2 rounded-lg border border-sky-500 bg-sky-500/20 text-left transition">
             <div class="font-sport font-bold text-sm text-white">2-1-1</div>
-            <div class="text-[10px] text-sky-300">Y-Shape ขึ้นเกมสมดุล</div>
+            <div class="text-[10px] text-sky-300">Y-Shape (#2,#3 FIXO)</div>
           </button>
 
           <button onclick="applyHomeFormation('3-1')" id="form-3-1" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
@@ -485,7 +479,7 @@
 
           <button onclick="applyHomeFormation('4-0')" id="form-4-0" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
             <div class="font-sport font-bold text-sm text-white">4-0</div>
-            <div class="text-[10px] text-slate-400">Rotation หมุนวนไร้หน้าเป้า</div>
+            <div class="text-[10px] text-slate-400">Rotation (#2,#3 FIXO)</div>
           </button>
 
           <button onclick="applyHomeFormation('2-2')" id="form-2-2" class="formation-btn p-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:border-slate-500 text-left transition">
@@ -554,7 +548,7 @@
       <!-- 5. TACTICAL NOTES -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex-1 flex flex-col">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">บันทึกแทคติก (Coach Notes)</h2>
-        <textarea id="tacticalNotes" rows="3" class="w-full bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500 resize-none" placeholder="พิมพ์รายละเอียดแผนการเล่น...">แผน 2-1-1: Fixo #2 และ #4 ถ่ายบอลดึงตัวประกบเปิดช่องให้ #3 (Ala ตัวเชื่อม) วิ่งสอดรับบอลตรงกลาง ก่อนแทงทะลุช่องให้ #5 (Pivot) พลิกยิง</textarea>
+        <textarea id="tacticalNotes" oninput="saveStateToLocal()" rows="3" class="w-full bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500 resize-none" placeholder="พิมพ์รายละเอียดแผนการเล่น...">แผน 2-1-1: Fixo #2 และ #3 ถ่ายบอลดึงตัวประกบเปิดช่องให้ #4 (Ala ตัวเชื่อม) วิ่งสอดรับบอลตรงกลาง ก่อนแทงทะลุช่องให้ #5 (Pivot) พลิกยิง</textarea>
       </div>
     </aside>
   </main>
@@ -605,13 +599,13 @@
     </div>
   </div>
 
-  <!-- FULL ROSTER QUICK-EDIT MODAL (28 PLAYERS) -->
+  <!-- FULL ROSTER QUICK-EDIT + EXPORT/IMPORT MODAL -->
   <div id="rosterModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-5">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-800">
         <div>
           <h3 class="font-sport font-bold text-lg text-white">จัดการรายชื่อและเบอร์เสื้อ (14 คน/ทีม)</h3>
-          <p class="text-xs text-slate-400">แก้ไขเบอร์เสื้อ ตำแหน่ง และชื่อนักกีฬาได้ทันที</p>
+          <p class="text-xs text-emerald-400">ข้อมูลถูกบันทึกลงในเบราว์เซอร์นี้อัตโนมัติแม้ปิดหน้าเว็บหรือกดจัดตำแหน่งใหม่</p>
         </div>
         <button onclick="closeRosterDrawer()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -622,16 +616,30 @@
 
       <div class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4" id="rosterListContainer"></div>
 
-      <div class="px-5 py-3 border-t border-slate-800 flex justify-end">
-        <button onclick="closeRosterDrawer()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">เสร็จสิ้น</button>
+      <div class="px-5 py-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 rounded-b-2xl">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="exportRosterJson()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+            ↓ ดาวน์โหลดไฟล์รายชื่อ (.json)
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer transition">
+            ↑ นำเข้าไฟล์รายชื่อ
+            <input type="file" accept=".json" onchange="importRosterJson(event)" class="hidden" />
+          </label>
+          <button onclick="factoryResetAll()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">
+            ล้างรายชื่อกลับค่าเริ่มต้น
+          </button>
+        </div>
+        <button onclick="closeRosterDrawer()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">บันทึกและปิด</button>
       </div>
     </div>
   </div>
 
   <script>
     // ==========================================
-    // 1. STATE & FIFA 14-PLAYER ROSTER DATA
+    // 1. PERSISTENT STORAGE & INITIAL DATA
     // ==========================================
+    const STORAGE_KEY = 'futsal_tactical_pro_v2';
+
     let courtView = 'full';
     let showLabels = true;
     let currentTool = 'move';
@@ -641,19 +649,20 @@
     let activeHomeFormation = '2-1-1';
     let activeAwayFormation = '2-2-low';
     let editingPlayerId = null;
-
     let ball = { x: 26, y: 34 };
 
-    function createInitialPlayers() {
-      const homeRoles = ['GK', 'FIXO', 'ALA', 'FIXO', 'PIVOT', 'GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'FIXO', 'ALA', 'PIVOT', 'ALA'];
+    function createDefaultPlayers() {
+      // ผู้เล่น #1 GK, #2 FIXO, #3 FIXO, #4 ALA, #5 PIVOT ตามแผน 2-1-1 เริ่มต้น
+      const homeRoles = ['GK', 'FIXO', 'FIXO', 'ALA', 'PIVOT', 'GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'FIXO', 'ALA', 'PIVOT', 'ALA'];
       const awayRoles = ['GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'GK', 'FIXO', 'ALA', 'ALA', 'PIVOT', 'FIXO', 'ALA', 'PIVOT', 'ALA'];
 
+      // ตำแหน่งเริ่มต้นแผน 2-1-1 (#2 และ #3 ยืน FIXO คู่หลัง, #4 ยืน ALA ตัวเชื่อม, #5 ยืน PIVOT)
       const homeStartCoords = [
-        { x: 7.5, y: 50 },
-        { x: 25, y: 30 },
-        { x: 40, y: 50 },
-        { x: 25, y: 70 },
-        { x: 56, y: 50 },
+        { x: 7.5, y: 50 },  // #1 GK
+        { x: 25, y: 30 },   // #2 FIXO
+        { x: 25, y: 70 },   // #3 FIXO
+        { x: 40, y: 50 },   // #4 ALA
+        { x: 56, y: 50 },   // #5 PIVOT
       ];
 
       const awayStartCoords = [
@@ -699,13 +708,71 @@
       return list;
     }
 
-    let players = createInitialPlayers();
+    let players = createDefaultPlayers();
 
     let drawings = [
       { type: 'pass', color: '#FACC15', x1: 250, y1: 150, x2: 392, y2: 245 },
       { type: 'run', color: '#38BDF8', x1: 250, y1: 350, x2: 470, y2: 385 },
       { type: 'pass', color: '#4ADE80', x1: 405, y1: 250, x2: 550, y2: 250 }
     ];
+
+    function saveStateToLocal() {
+      try {
+        const payload = {
+          players,
+          homeColor,
+          awayColor,
+          ball,
+          drawings,
+          notes: document.getElementById('tacticalNotes')?.value || ''
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        flashSaveStatus();
+      } catch (e) {
+        console.warn('LocalStorage save failed:', e);
+      }
+    }
+
+    function loadStateFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.players) && data.players.length === 28) {
+          players = data.players;
+        }
+        if (data.homeColor) {
+          homeColor = data.homeColor;
+          document.getElementById('homeColorPicker').value = homeColor;
+          document.getElementById('benchHomeDot').style.backgroundColor = homeColor;
+        }
+        if (data.awayColor) {
+          awayColor = data.awayColor;
+          document.getElementById('awayColorPicker').value = awayColor;
+          document.getElementById('benchAwayDot').style.backgroundColor = awayColor;
+        }
+        if (data.ball) ball = data.ball;
+        if (Array.isArray(data.drawings)) drawings = data.drawings;
+        if (typeof data.notes === 'string') {
+          document.getElementById('tacticalNotes').value = data.notes;
+        }
+      } catch (e) {
+        console.warn('LocalStorage load failed:', e);
+      }
+    }
+
+    let saveTimer = null;
+    function flashSaveStatus() {
+      const pill = document.getElementById('saveStatusPill');
+      if (!pill) return;
+      pill.textContent = '✓ บันทึกล่าสุดแล้ว';
+      pill.classList.add('bg-emerald-500/30');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        pill.textContent = '✓ บันทึกอัตโนมัติ';
+        pill.classList.remove('bg-emerald-500/30');
+      }, 1500);
+    }
 
     // ==========================================
     // 2. COLOR CONTRAST HELPER
@@ -729,6 +796,7 @@
         document.getElementById('awayColorPicker').value = color;
         document.getElementById('benchAwayDot').style.backgroundColor = color;
       }
+      saveStateToLocal();
       renderAll();
     }
 
@@ -926,7 +994,7 @@
     }
 
     // ==========================================
-    // 5. DRAG & DROP + RELIABLE DOUBLE-TAP ENGINE
+    // 5. DRAG & DROP + DOUBLE-TAP ENGINE
     // ==========================================
     function attachTokenEvents(el, player) {
       let isDragging = false;
@@ -940,7 +1008,6 @@
 
         const now = Date.now();
         if (now - lastTapTime < 350) {
-          // ตรวจจับการแตะ/คลิก 2 ครั้งสำเร็จ -> เปิดหน้าต่างแก้ไขทันที
           lastTapTime = 0;
           isDragging = false;
           openEditModal(player.id);
@@ -985,8 +1052,10 @@
           const rect = document.getElementById('courtWrapper').getBoundingClientRect();
           if (e.clientY > rect.bottom + 8) {
             player.onCourt = false;
+            saveStateToLocal();
             renderAll();
           } else {
+            saveStateToLocal();
             renderCourtTokens();
           }
         }
@@ -1039,6 +1108,7 @@
           player.onCourt = true;
           player.x = fullPos.x;
           player.y = fullPos.y;
+          saveStateToLocal();
           renderAll();
         }
       };
@@ -1076,6 +1146,7 @@
         isDragging = false;
         el.classList.remove('token-dragging');
         try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        saveStateToLocal();
       });
     }
 
@@ -1113,8 +1184,15 @@
       const presets = {
         '2-1-1': {
           label: '2-1-1 (Y-Shape)',
-          roles: ['GK', 'FIXO', 'ALA', 'FIXO', 'PIVOT'],
-          coords: [{ x: 7.5, y: 50 }, { x: 25, y: 30 }, { x: 40, y: 50 }, { x: 25, y: 70 }, { x: 56, y: 50 }],
+          // ผู้เล่นคนที่ 2 และ 3 ยืนตำแหน่ง FIXO คู่หลัง
+          roles: ['GK', 'FIXO', 'FIXO', 'ALA', 'PIVOT'],
+          coords: [
+            { x: 7.5, y: 50 },  // #1 GK
+            { x: 25, y: 30 },   // #2 FIXO (ซ้าย)
+            { x: 25, y: 70 },   // #3 FIXO (ขวา)
+            { x: 40, y: 50 },   // #4 ALA (ตัวเชื่อมตรงกลาง)
+            { x: 56, y: 50 }    // #5 PIVOT (หน้าเป้า)
+          ],
           ball: { x: 26, y: 34 }
         },
         '3-1': {
@@ -1125,8 +1203,15 @@
         },
         '4-0': {
           label: '4-0 (Rotation)',
-          roles: ['GK', 'FIXO', 'ALA', 'ALA', 'FIXO'],
-          coords: [{ x: 8, y: 50 }, { x: 35, y: 36 }, { x: 41, y: 16 }, { x: 41, y: 84 }, { x: 35, y: 64 }],
+          // ผู้เล่นคนที่ 2 และ 3 ยืนตำแหน่ง FIXO คู่หลังตรงกลาง
+          roles: ['GK', 'FIXO', 'FIXO', 'ALA', 'ALA'],
+          coords: [
+            { x: 8, y: 50 },    // #1 GK
+            { x: 35, y: 36 },   // #2 FIXO (คู่หลังซ้าย)
+            { x: 35, y: 64 },   // #3 FIXO (คู่หลังขวา)
+            { x: 41, y: 16 },   // #4 ALA (ริมเส้นซ้าย)
+            { x: 41, y: 84 }    // #5 ALA (ริมเส้นขวา)
+          ],
           ball: { x: 36.5, y: 36 }
         },
         '2-2': {
@@ -1153,6 +1238,7 @@
       ball.y = selected.ball.y;
 
       updateFormationStatus(selected.label);
+      saveStateToLocal();
       renderAll();
     }
 
@@ -1182,6 +1268,7 @@
       });
 
       updateFormationStatus(null, selected.label);
+      saveStateToLocal();
       renderAll();
     }
 
@@ -1211,6 +1298,7 @@
         ball = { x: 73.5, y: 50 };
         updateFormationStatus('ลูกฟรีคิกหน้าเขตโทษ', 'ตั้งกำแพง 5m');
       }
+      saveStateToLocal();
       renderAll();
     }
 
@@ -1396,6 +1484,7 @@
             x2: end.x,
             y2: end.y
           });
+          saveStateToLocal();
           renderDrawings();
         }
         drawingStart = null;
@@ -1404,16 +1493,18 @@
 
     function undoDrawing() {
       drawings.pop();
+      saveStateToLocal();
       renderDrawings();
     }
 
     function clearDrawings() {
       drawings = [];
+      saveStateToLocal();
       renderDrawings();
     }
 
     // ==========================================
-    // 8. SINGLE PLAYER & FULL ROSTER EDITOR
+    // 8. SINGLE PLAYER & ROSTER + EXPORT/IMPORT
     // ==========================================
     function openEditModal(playerId) {
       const p = players.find(item => item.id === playerId);
@@ -1456,11 +1547,11 @@
       }
       p.isCaptain = makeCaptain;
 
+      saveStateToLocal();
       closeEditModal();
       renderAll();
     }
 
-    // Full 28-player roster quick editor
     function openRosterDrawer() {
       const container = document.getElementById('rosterListContainer');
       container.innerHTML = '';
@@ -1510,6 +1601,7 @@
       } else if (field === 'name') {
         p.name = value.trim();
       }
+      saveStateToLocal();
       renderAll();
     }
 
@@ -1519,17 +1611,71 @@
       modal.classList.remove('flex');
     }
 
-    function resetFullBoard() {
-      players = createInitialPlayers();
-      ball = { x: 26, y: 34 };
+    function exportRosterJson() {
+      const dataStr = JSON.stringify({
+        players,
+        homeColor,
+        awayColor
+      }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `futsal-roster-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importRosterJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.players) && parsed.players.length === 28) {
+            players = parsed.players;
+            if (parsed.homeColor) setTeamColor('home', parsed.homeColor);
+            if (parsed.awayColor) setTeamColor('away', parsed.awayColor);
+            saveStateToLocal();
+            renderAll();
+            openRosterDrawer();
+          } else {
+            alert('รูปแบบไฟล์รายชื่อไม่ถูกต้อง');
+          }
+        } catch (_) {
+          alert('ไม่สามารถอ่านไฟล์ JSON ได้');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetCourtPositionsOnly() {
       drawings = [];
       setCourtView('full');
       setTool('move');
       applyHomeFormation('2-1-1');
       applyAwayFormation('2-2-low');
+      saveStateToLocal();
+    }
+
+    function factoryResetAll() {
+      if (!confirm('ยืนยันการล้างรายชื่อและเบอร์เสื้อทั้งหมดกลับเป็นค่าเริ่มต้น (1-14)?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      players = createDefaultPlayers();
+      ball = { x: 26, y: 34 };
+      drawings = [];
+      setTeamColor('home', '#E11D48');
+      setTeamColor('away', '#FACC15');
+      setCourtView('full');
+      setTool('move');
+      applyHomeFormation('2-1-1');
+      applyAwayFormation('2-2-low');
+      closeRosterDrawer();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocal();
       renderAll();
     });
   </script>
